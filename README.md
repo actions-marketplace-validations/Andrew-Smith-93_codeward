@@ -14,10 +14,8 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/codeward"><img src="https://img.shields.io/npm/v/codeward?color=brightgreen&label=npm%20package" alt="npm version" /></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%3E%3D18.0.0-blue.svg" alt="Node Version" /></a>
-  <a href="https://github.com/codeward-ai/codeward/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-purple.svg" alt="License: MIT" /></a>
-  <a href="https://github.com/features/actions"><img src="https://img.shields.io/badge/GitHub%20Action-Ready-2088FF.svg" alt="GitHub Action" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-purple.svg" alt="License: MIT" /></a>
   <a href="https://owasp.org/www-project-top-ten/"><img src="https://img.shields.io/badge/Security-OWASP%20Top%2010-red.svg" alt="OWASP Top 10" /></a>
   <a href="https://www.typescriptlang.org"><img src="https://img.shields.io/badge/TypeScript-Strict-3178C6.svg" alt="TypeScript Strict" /></a>
 </p>
@@ -40,9 +38,9 @@ All findings pass through an intelligent **Synthesis & Deduplication Engine** th
 ## 🎥 Demo
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/codeward-ai/codeward/main/assets/demo-placeholder.svg" width="800" alt="Codeward Terminal Review Demo" />
+  <img src="./assets/demo-placeholder.svg" width="800" alt="Illustrative Codeward terminal mockup" />
   <br />
-  <em>Codeward Terminal TUI displaying color-coded severity badges, code snippets, and suggested diffs.</em>
+  <em>Illustration of the terminal report format.</em>
 </p>
 
 ---
@@ -93,49 +91,34 @@ All findings pass through an intelligent **Synthesis & Deduplication Engine** th
 
 ## 🚀 Quickstart
 
-### 1. Install Globally or Run via npx
+**Install from this GitHub repository only.** The unscoped npm package named `codeward` is a different project. Do not use it to install, run, or import this project.
+
+Build this checkout with Node.js 18.8+. Cloning source and fetching locked build dependencies normally use the network. The mock review does not contact a model provider:
 
 ```bash
-# Install globally
-npm install -g codeward
-
-# Or run directly via npx
-npx codeward review --staged
+git clone https://github.com/Andrew-Smith-93/codeward.git
+cd codeward
+npm ci --ignore-scripts
+npm run build
+CODEWARD_DIR="$PWD"
 ```
 
-### 2. Configure Your Provider
-
-Set an API key for your preferred provider:
+From an existing Git repository with at least one commit and a staged change, try the built CLI offline:
 
 ```bash
-# OpenAI (GPT-4o / GPT-4o-mini)
-export OPENAI_API_KEY="sk-..."
-
-# Anthropic (Claude 3.5 Sonnet)
-export ANTHROPIC_API_KEY="sk-ant-..."
-
-# Google Gemini (Gemini 2.0 Flash / 1.5 Pro)
-export GEMINI_API_KEY="AIza..."
-
-# Local Open-Source Models via Ollama (No API key required!)
-export OLLAMA_BASE_URL="http://localhost:11434"
+node "$CODEWARD_DIR/bin/codeward.js" init
+node "$CODEWARD_DIR/bin/codeward.js" review --staged --provider mock --fail-on none
 ```
 
-### 3. Run Your First Review
+The mock provider checks local wiring only; its findings are synthetic. Configure a real provider separately only if you intend to send your selected code diffs to it.
+
+To try a self-contained example, run this after building a checkout that contains the demo script:
 
 ```bash
-# Review currently staged changes
-codeward review --staged
-
-# Review working branch against main
-codeward review --base main
-
-# Review with Claude 3.5 Sonnet
-codeward review --base origin/main --provider anthropic
-
-# Offline / Dry-run test mode
-codeward review --staged --provider mock
+bash "$CODEWARD_DIR/scripts/demo-offline.sh"
 ```
+
+The demo creates and removes a temporary Git repository with one benign staged file. It does not use your current repository, provider credentials, or GitHub. To reproduce the same mock path from the original [v2.0.0 tag](https://github.com/Andrew-Smith-93/codeward/tree/v2.0.0), build that checkout and use the explicit CLI command above; the convenience script is not part of that tag.
 
 ---
 
@@ -149,21 +132,19 @@ codeward review --staged --provider mock
 
 You can run all three agents (default) or select specific ones:
 ```bash
-codeward review --base main --agents security,logic
+node "$CODEWARD_DIR/bin/codeward.js" review --staged --agents security,logic --provider mock --fail-on none
 ```
 
 ---
 
 ## 📋 CLI Commands & Capabilities
 
-| Command | Description | Example |
-| :--- | :--- | :--- |
-| `codeward review` | Core multi-agent review on git diff or pull request | `codeward review --staged` |
-| `codeward fix` | Automatically patch files using AI suggested fixes | `codeward fix --yes` |
-| `codeward pr <num>` | Submit line-level inline comments to a GitHub PR | `codeward pr 42 --owner acme --repo core` |
-| `codeward watch` | Continuous review loop on file save/staging | `codeward watch` |
-| `codeward hook` | Install `.git/hooks/pre-commit` to block vulnerable commits | `codeward hook` |
-| `codeward init` | Scaffold `.codewardrc.json` and GitHub Action workflow | `codeward init` |
+| Local subcommand | Behavior |
+| :--- | :--- |
+| `review` | Reviews a selected Git diff. The examples above select the offline mock provider explicitly. |
+| `fix` | Can modify the local worktree. Inspect changes before accepting them. |
+| `pr` | Can send inline comments to a GitHub pull request. It is not part of the offline Action. |
+| `watch` | Repeats local review on changes. A configured remote provider receives the selected diffs. |
 
 ### Review Options
 
@@ -189,100 +170,27 @@ Options:
 
 ---
 
-## 🤖 Programmatic API & Agent Swarm Integration
+## Programmatic API
 
-Codeward can be imported directly into Node.js / TypeScript applications or **AI Agent Swarms** (e.g. CrewAI, AutoGen, OpenAI Swarm, LangGraph) to serve as the autonomous auditor/QA gate:
+For source-based development, see the [exports in this repository](./src/index.ts). The npm package with the same unscoped name is not this project's API.
 
-```ts
-import { review, fix } from 'codeward';
+## GitHub Action: offline smoke check only
 
-// 1. Audit uncommitted diff changes generated by a coding agent
-const report = await review({
-  unstaged: true,
-  provider: 'openai', // or 'anthropic', 'gemini', 'ollama'
-});
+Version 2 removes the legacy Action's provider, credential, and PR comment inputs. It only checks local wiring on a Git diff with mock findings. The review step does not contact an LLM, post comments, edit source, or certify the code as secure. GitHub checkout, runner setup, and locked dependency installation can still use the network before the mock review starts. Do not enable the v1.0.0 Action with credentials.
 
-console.log(`Verdict: ${report.verdict} (Total issues: ${report.stats.total})`);
+For a GitHub Actions setup, use the source checked out by [this repository's read-only smoke workflow](./.github/workflows/review.yml), or pin this project to a reviewed version 2 release. Check out with full history, turn off checkout credential persistence, and grant only `contents: read`. The Action's only input is an existing remote-tracking base branch (default `origin/main`).
 
-if (report.verdict !== 'PASS') {
-  // 2. Autonomous auto-patching of suggested remediations
-  const { fixResults } = await fix({ unstaged: true });
-  console.log(`Auto-patched ${fixResults.filter(r => r.success).length} issue(s)!`);
-}
-```
+`init` only creates an offline config. It does not set up GitHub Actions, replace existing configs, or edit existing workflows. The optional `hook` command creates an offline smoke hook tied to the current local CLI and does not replace an existing hook. Neither command uses the unscoped npm package.
 
----
+## Offline configuration
 
-## 🐙 GitHub Action Integration
-
-Add automated multi-agent code reviews to any repository in 30 seconds.
-
-### Quick Setup
-
-Run in your repository root:
-```bash
-codeward init
-```
-
-This generates `.codewardrc.json` and `.github/workflows/codeward-review.yml`.
-
-### Workflow Example
-
-```yaml
-name: Codeward Code Review & Security Audit
-
-on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-
-permissions:
-  contents: read
-  pull-requests: write
-
-jobs:
-  codeward-review:
-    name: Multi-Agent AI Audit
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # Full git history required for branch diffing
-
-      - name: Run Codeward Review
-        uses: codeward-ai/codeward@v1
-        with:
-          provider: 'openai'
-          model: 'gpt-4o-mini'
-          api-key: ${{ secrets.OPENAI_API_KEY }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          base-branch: 'origin/${{ github.base_ref }}'
-          fail-on: 'critical'
-```
-
-### GitHub Action Features
-- **Sticky PR Comments**: Updates existing review comments as you push new commits, avoiding comment spam.
-- **One-Click GitHub Suggestions**: Renders code fixes using ````suggestion blocks so maintainers can apply fixes directly in GitHub UI.
-- **CI Quality Gate**: Automatically blocks PR merges by exiting with code `1` when critical security vulnerabilities are introduced.
-
----
-
-## ⚙️ Configuration File (`.codewardrc.json`)
-
-You can create a `.codewardrc.json` in your repository root to configure defaults:
+You can configure a new repository manually with a `.codewardrc.json` file, if you do not already have a config:
 
 ```json
 {
-  "provider": "openai",
-  "model": "gpt-4o-mini",
-  "failOn": "critical",
-  "agents": ["security", "logic", "performance"],
-  "exclude": [
-    "**/*.spec.ts",
-    "**/*.test.ts",
-    "docs/**",
-    "migrations/**"
-  ]
+  "$schema": "https://raw.githubusercontent.com/Andrew-Smith-93/codeward/e08724f9ff4f9922099651117ff74bb1872e480c/schema.json",
+  "provider": "mock",
+  "failOn": "none"
 }
 ```
 
@@ -302,11 +210,11 @@ Codeward automatically filters out non-reviewable files before sending diffs to 
 
 ```bash
 # Clone the repository
-git clone https://github.com/codeward-ai/codeward.git
+git clone https://github.com/Andrew-Smith-93/codeward.git
 cd codeward
 
 # Install dependencies
-npm install
+npm ci --ignore-scripts
 
 # Run unit tests
 npm test
@@ -315,11 +223,11 @@ npm test
 npm run build
 
 # Run local CLI binary
-./bin/codeward.js review --provider mock --staged
+node ./bin/codeward.js review --provider mock --staged --fail-on none
 ```
 
 ---
 
 ## 📄 License
 
-MIT © [Codeward Contributors](https://github.com/codeward-ai/codeward)
+[MIT](./LICENSE) © Codeward Contributors
